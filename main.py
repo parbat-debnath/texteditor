@@ -1,3 +1,3 @@
-import sys
-from pathlib import Path
-from PySide6.QtWidgets import *
+import layout
+
+layout.start_window()
