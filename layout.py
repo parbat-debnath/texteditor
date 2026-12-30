@@ -9,7 +9,7 @@ app = QApplication()
 app.setStyleSheet(conf.style_path.read_text(encoding="utf-8"))
 
 window = QWidget()
-window.setWindowTitle("Text Editor")    
+window.setWindowTitle("Text Editor")
 window.setMinimumSize(900, 800)
 window.resize(1200, 800)
 
@@ -36,29 +36,155 @@ filename_label = QLabel(conf.current_file_name)
 text_area = QPlainTextEdit()
 text_area.setPlaceholderText("Start writing ...")
 
+# Adding widgets to their respective layouts
+op_nav_layout.addWidget(create_new_btn)
+op_nav_layout.addWidget(save_btn)
+op_nav_layout.addWidget(save_as_btn)
+op_nav_layout.addWidget(open_btn)
+header_layout.addWidget(filename_label)
+text_area_layout.addWidget(text_area)
+
+# Setting up layouts
 left_pannel_layout.addLayout(op_nav_layout)
 left_pannel_layout.addLayout(recent_files_layout)
 right_pannel_layout.addLayout(header_layout)
 right_pannel_layout.addLayout(text_area_layout)
 main_layout.addLayout(left_pannel_layout)
 main_layout.addLayout(right_pannel_layout)
-
-op_nav_layout.addWidget(create_new_btn)
-op_nav_layout.addWidget(save_btn)
-op_nav_layout.addWidget(save_as_btn)
-op_nav_layout.addWidget(open_btn)
-
-header_layout.addWidget(filename_label)
-text_area_layout.addWidget(text_area)
-
-
-
-
 window.setLayout(main_layout)
 
+
+# Moduler functions
 def start_window():
     window.show()
     sys.exit(app.exec())
 
 def getTextContent():
     return text_area.toPlainText()
+
+def track_text_change():
+    file_path = conf.getCurrentFilePath()
+    if not file_path: return
+
+    file_content = file_path.read_text(encoding="utf-8")
+    filename = file_path.name
+    curr_content = text_area.toPlainText()
+
+    if curr_content != file_content:
+        filename_label.setText(f"{filename}*")
+    else:
+        filename_label.setText(filename)
+
+def create_new():
+    content = text_area.toPlainText()
+
+    current_path = conf.getCurrentFilePath()
+
+    if not current_path:
+        if content:
+            print("Attempt of create new without saving")
+
+            reply = QMessageBox.question(
+                window,
+                "Save Changes",
+                "Save before creating new?",
+                QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
+                QMessageBox.StandardButton.Yes
+            )
+
+            if reply == QMessageBox.StandardButton.Yes:
+                save_btn.click()
+                return
+            else: return
+    else:
+        try: 
+            if current_path.read_text(encoding="utf-8") != content:
+                print("Attempt of create new without saving")
+                reply = QMessageBox.question(
+                window,
+                "Save changes",
+                QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
+                QMessageBox.StandardButton.Yes
+            )
+
+            if reply == QMessageBox.StandardButton.Yes:
+                save_btn.click()
+                return
+            else:
+                return
+        except IsADirectoryError:
+            print("Dictionary Error Occured")
+
+    
+    text_area.clear()
+    conf.setCurrentFileName("untitled.txt")
+    conf.setCurrentFilePath(None)
+
+def saveTextFile():
+    print("Save button clicked")
+
+    if not conf.getCurrentFilePath() :
+        file_path, _ = QFileDialog.getSaveFileName(
+            window,
+            "Save as .txt",
+            str(conf.getDefaultStoreLocation() / conf.getCurrentFileName()),
+            "Text file (*.txt)",
+        )
+
+        if not file_path: return
+
+        filename = Path(file_path).name
+        conf.setCurrentFilePath(Path(file_path))
+        conf.setCurrentFileName(filename)
+        filename_label.setText(filename)
+
+
+    store.save_file(text_area.toPlainText(), Path(conf.getCurrentFilePath()))
+
+def saveAllFile():
+    print("Save As button clicked")
+
+    if not file_path:
+        file_path, _ = QFileDialog.getSaveFileName(
+            window,
+            "Save as",
+            str(conf.getDefaultStoreLocation() / conf.getCurrentFileName()),
+            "Text file (*.txt);;Markdown File(*.md);;C File (*.c);;C++ File (*.cpp);;Python File (*.py);;html File (*.html);;Java Script File (*.js);;CSS File (*.css);;Assembly File (*.asm);;All Files (*)",
+        )
+
+        filename = Path(file_path).name
+        conf.setCurrentFilePath(Path(file_path))
+        conf.setCurrentFileName(filename)
+        filename_label.setText(filename)
+        
+    store.save_file(text_area.toPlainText(), conf.getCurrentFilePath())
+
+def open():
+    print("Open button clicked")
+    
+    file_path, _ = QFileDialog.getOpenFileName(
+        window,
+        "Open file",
+        str(conf.getDefaultStoreLocation() / conf.getCurrentFileName()),
+        "All Files (*);;Text file (*.txt);;Markdown File(*.md);;C File (*.c);;C++ File (*.cpp);;Python File (*.py);;html File (*.html);;Java Script File (*.js);;CSS File (*.css);;Assembly File (*.asm)",
+    )
+    
+    print(f"File path selected : {str(file_path)}")
+    
+    if not file_path: return None
+    
+    content = store.load_file(file_path)
+
+    text_area.setPlainText(content)
+
+    filename = Path(file_path).name
+    conf.setCurrentFilePath(Path(file_path))
+    conf.setCurrentFileName(filename)
+    filename_label.setText(filename)
+
+
+create_new_btn.clicked.connect(create_new)
+save_btn.clicked.connect(saveTextFile)
+save_as_btn.clicked.connect(saveAllFile)
+open_btn.clicked.connect(open)
+text_area.textChanged.connect(track_text_change)
