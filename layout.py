@@ -1,14 +1,15 @@
 import sys
 from pathlib import Path
 from PySide6.QtWidgets import *
+import storage as store
+import config as conf
 
-style_path = Path(__file__).parent / "style.qss"
 
 app = QApplication()
-app.setStyleSheet(style_path.read_text(encoding="utf-8"))
+app.setStyleSheet(conf.style_path.read_text(encoding="utf-8"))
 
 window = QWidget()
-window.setWindowTitle("Text Editor")
+window.setWindowTitle("Text Editor")    
 window.setMinimumSize(900, 800)
 window.resize(1200, 800)
 
@@ -30,7 +31,7 @@ save_btn = QPushButton("Save")
 save_as_btn = QPushButton("Save As")
 open_btn = QPushButton("Open")
 
-filename_label = QLabel("New file*")
+filename_label = QLabel(conf.current_file_name)
 
 text_area = QPlainTextEdit()
 text_area.setPlaceholderText("Start writing ...")
@@ -58,3 +59,6 @@ window.setLayout(main_layout)
 def start_window():
     window.show()
     sys.exit(app.exec())
+
+def getTextContent():
+    return text_area.toPlainText()
