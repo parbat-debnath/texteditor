@@ -138,7 +138,6 @@ def saveTextFile():
         conf.setCurrentFileName(filename)
         filename_label.setText(filename)
 
-
     store.save_file(text_area.toPlainText(), Path(conf.getCurrentFilePath()))
 
 def saveAllFile():
