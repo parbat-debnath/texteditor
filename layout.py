@@ -16,6 +16,8 @@ window.resize(1200, 800)
 
 # LAYOUTS
 main_layout = QHBoxLayout()
+main_layout.setObjectName("main-layout")
+main_layout.setContentsMargins(50, 50, 50, 50)
 left_pannel_layout = QVBoxLayout()
 right_pannel_layout = QVBoxLayout()
 op_nav_layout = QVBoxLayout()
@@ -32,9 +34,12 @@ save_as_btn = QPushButton("Save As")
 open_btn = QPushButton("Open")
 
 filename_label = QLabel(conf.current_file_name)
+filename_label.setObjectName("filename_label")
+filename_label.setContentsMargins(0, 0, 0, 30)
 
 text_area = QPlainTextEdit()
 text_area.setPlaceholderText("Start writing ...")
+text_area.setObjectName("text-area")
 
 # Adding widgets to their respective layouts
 op_nav_layout.addWidget(create_new_btn)
@@ -47,10 +52,13 @@ text_area_layout.addWidget(text_area)
 # Setting up layouts
 left_pannel_layout.addLayout(op_nav_layout)
 left_pannel_layout.addLayout(recent_files_layout)
+left_pannel_layout.setContentsMargins(0, 0, 0, 0)
+left_pannel_layout.addStretch()
 right_pannel_layout.addLayout(header_layout)
 right_pannel_layout.addLayout(text_area_layout)
-main_layout.addLayout(left_pannel_layout)
-main_layout.addLayout(right_pannel_layout)
+right_pannel_layout.setContentsMargins(50, 0, 0, 0)
+main_layout.addLayout(left_pannel_layout, stretch=2)
+main_layout.addLayout(right_pannel_layout, stretch=8)
 window.setLayout(main_layout)
 
 
