@@ -85,48 +85,43 @@ def track_text_change():
 
 def create_new():
     content = text_area.toPlainText()
-
     current_path = conf.getCurrentFilePath()
 
+    is_dirty = False
     if not current_path:
-        if content:
-            print("Attempt of create new without saving")
-
-            reply = QMessageBox.question(
-                window,
-                "Save Changes",
-                "Save before creating new?",
-                QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
-                QMessageBox.StandardButton.Yes
-            )
-
-            if reply == QMessageBox.StandardButton.Yes:
-                save_btn.click()
-                return
-            else: return
+        is_dirty = bool(content)
     else:
-        try: 
-            if current_path.read_text(encoding="utf-8") != content:
-                print("Attempt of create new without saving")
-                reply = QMessageBox.question(
-                window,
-                "Save changes",
-                QMessageBox.StandardButton.No | QMessageBox.StandardButton.Yes,
-                QMessageBox.StandardButton.Yes
-            )
-
-            if reply == QMessageBox.StandardButton.Yes:
-                save_btn.click()
-                return
-            else:
-                return
+        try:
+            disk_content = current_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            is_dirty = disk_content != content
         except IsADirectoryError:
-            print("Dictionary Error Occured")
+            print("Directory error occurred")
+            return
+        except OSError as e:
+            print(f"Could not read file: {e}")
+            is_dirty = bool(content)
 
-    
+    if is_dirty:
+        reply = QMessageBox.question(
+            window,
+            "Save Changes",
+            "Save before creating new?",
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No
+            | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Yes,
+        )
+
+        if reply == QMessageBox.StandardButton.Cancel:
+            return
+        if reply == QMessageBox.StandardButton.Yes:
+            if not saveTextFile():  # return True if saved, False if cancelled
+                return
+
     text_area.clear()
     conf.setCurrentFileName("untitled.txt")
     conf.setCurrentFilePath(None)
+    filename_label.setText("untitled.txt")
 
 def saveTextFile():
     print("Save button clicked")
