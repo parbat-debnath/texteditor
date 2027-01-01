@@ -72,16 +72,18 @@ def getTextContent():
 
 def track_text_change():
     file_path = conf.getCurrentFilePath()
-    if not file_path: return
+    if not file_path:
+        return
 
-    file_content = file_path.read_text(encoding="utf-8")
-    filename = file_path.name
+    try:
+        file_content = Path(file_path).read_text(encoding="utf-8").replace("\r\n", "\n")
+    except OSError:
+        return
+
+    filename = Path(file_path).name
     curr_content = text_area.toPlainText()
+    filename_label.setText(f"{filename}*" if curr_content != file_content else filename)
 
-    if curr_content != file_content:
-        filename_label.setText(f"{filename}*")
-    else:
-        filename_label.setText(filename)
 
 def create_new():
     content = text_area.toPlainText()
@@ -123,43 +125,57 @@ def create_new():
     conf.setCurrentFilePath(None)
     filename_label.setText("untitled.txt")
 
-def saveTextFile():
+def saveTextFile() -> bool:
     print("Save button clicked")
 
-    if not conf.getCurrentFilePath() :
+    current_path = conf.getCurrentFilePath()
+    if not current_path:
         file_path, _ = QFileDialog.getSaveFileName(
             window,
             "Save as .txt",
             str(conf.getDefaultStoreLocation() / conf.getCurrentFileName()),
             "Text file (*.txt)",
         )
+        if not file_path:
+            return False
 
-        if not file_path: return
+        current_path = Path(file_path)
+        conf.setCurrentFilePath(current_path)
+        conf.setCurrentFileName(current_path.name)
+        filename_label.setText(current_path.name)
 
-        filename = Path(file_path).name
-        conf.setCurrentFilePath(Path(file_path))
-        conf.setCurrentFileName(filename)
-        filename_label.setText(filename)
+    store.save_file(text_area.toPlainText(), Path(current_path))
+    filename_label.setText(Path(current_path).name)
+    return True
 
-    store.save_file(text_area.toPlainText(), Path(conf.getCurrentFilePath()))
-
-def saveAllFile():
+def saveAllFile() -> bool:
     print("Save As button clicked")
 
-    if not file_path:
-        file_path, _ = QFileDialog.getSaveFileName(
-            window,
-            "Save as",
-            str(conf.getDefaultStoreLocation() / conf.getCurrentFileName()),
-            "Text file (*.txt);;Markdown File(*.md);;C File (*.c);;C++ File (*.cpp);;Python File (*.py);;html File (*.html);;Java Script File (*.js);;CSS File (*.css);;Assembly File (*.asm);;All Files (*)",
-        )
+    start_path = conf.getCurrentFilePath()
+    initial_target = (
+        str(start_path)
+        if start_path
+        else str(conf.getDefaultStoreLocation() / conf.getCurrentFileName())
+    )
 
-        filename = Path(file_path).name
-        conf.setCurrentFilePath(Path(file_path))
-        conf.setCurrentFileName(filename)
-        filename_label.setText(filename)
-        
-    store.save_file(text_area.toPlainText(), conf.getCurrentFilePath())
+    file_path, _ = QFileDialog.getSaveFileName(
+        window,
+        "Save as",
+        initial_target,
+        "Text file (*.txt);;Markdown File (*.md);;C File (*.c);;C++ File (*.cpp);;"
+        "Python File (*.py);;HTML File (*.html);;JavaScript File (*.js);;"
+        "CSS File (*.css);;Assembly File (*.asm);;All Files (*)",
+    )
+    if not file_path:
+        return False
+
+    target = Path(file_path)
+    conf.setCurrentFilePath(target)
+    conf.setCurrentFileName(target.name)
+    filename_label.setText(target.name)
+
+    store.save_file(text_area.toPlainText(), target)
+    return True
 
 def open():
     print("Open button clicked")
